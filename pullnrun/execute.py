@@ -43,7 +43,8 @@ def execute_task(task_data, plan_settings, env):
         return task.result(console, 'error')
 
     try:
-        return_value = function(**task.parameters, settings=task.settings)
+        parameters = task.parameters if task.parameters is not None else {}
+        return_value = function(**parameters, settings=task.settings)
         success, console_data, new_vars = parse_return_value(return_value)
     except Exception as e:
         console.error(f'Caught error raised from task: {str(e)}')
