@@ -6,6 +6,7 @@ import yaml
 from unittest import TestCase
 from unittest.mock import patch
 
+from _pull_source import git_plan, http_plan
 from _push_target import request_mock_implementation
 
 from pullnrun.execute import TempWorkDir
@@ -67,8 +68,8 @@ class MainTest(TestCase):
     @patch('builtins.exit')
     @patch('builtins.print')
     def test_main_pull_http(self, print_mock, exit_mock):
-        with TempWorkDir():
-            with patch('sys.argv', ['pullnrun', f'{TST_DIR}/../examples/fizzbuzz.json']):
+        with http_plan() as plan, TempWorkDir():
+            with patch('sys.argv', ['pullnrun', plan]):
                 entrypoint()
 
             exit_mock.assert_called_with(0)
@@ -76,8 +77,8 @@ class MainTest(TestCase):
     @patch('builtins.exit')
     @patch('builtins.print')
     def test_main_pull_git(self, print_mock, exit_mock):
-        with TempWorkDir():
-            with patch('sys.argv', ['pullnrun', f'{TST_DIR}/../examples/fizzbuzz_git.json']):
+        with git_plan() as plan, TempWorkDir():
+            with patch('sys.argv', ['pullnrun', plan]):
                 entrypoint()
 
             exit_mock.assert_called_with(0)
@@ -150,10 +151,11 @@ class MainTest(TestCase):
     @patch('builtins.exit')
     @patch('builtins.print')
     def test_main_tmp_work_dir(self, print_mock, exit_mock):
-        with TempWorkDir():
-            with patch('sys.argv', ['pullnrun', '-T', '--report', f'{TST_DIR}/../examples/fizzbuzz.json']):
+        with http_plan() as plan, TempWorkDir():
+            with patch('sys.argv', ['pullnrun', '-T', '--report', plan]):
                 entrypoint()
 
+            exit_mock.assert_called_with(0)
             dir_ = os.listdir()
             self.assertIn('pullnrun_report.html', dir_)
             self.assertNotIn('fizzbuzz.py', dir_)
