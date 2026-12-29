@@ -1,6 +1,7 @@
 import inspect
 import os
 import platform
+import shutil
 import sys
 
 from ciou.streams import Streams
@@ -10,6 +11,36 @@ import pullnrun
 from pullnrun import __version__
 from pullnrun.utils.data import Data, DEFAULT_SETTINGS, Statistics
 from pullnrun.utils.console import detail
+
+from ._run import run_command
+
+
+def clean_workdir(settings=DEFAULT_SETTINGS):
+    console = Streams(settings.log_to_console)
+    console.input('# Clean workdir')
+
+    if os.path.exists('.git'):
+        r = run_command('git clean -fdx', settings)
+        console.extend(r.get('console_data'))
+        return dict(success=r.get('success'), console_data=console.data, )
+
+    success = True
+    workdir = os.getcwd()
+    for filename in os.listdir(workdir):
+        file_path = os.path.join(workdir, filename)
+        try:
+            console.output(f'Removing {filename}')
+            if os.path.isfile(file_path) or os.path.islink(file_path):
+                os.unlink(file_path)
+            elif os.path.isdir(file_path):
+                shutil.rmtree(file_path)
+        except Exception as e:
+            console.error(f'Failed to delete {file_path}: {str(e)}')
+            success = False
+            if settings.stop_on_errors:
+                break
+
+    return dict(success=success, console_data=console.data, )
 
 
 def echo(settings=DEFAULT_SETTINGS, **kwargs):
